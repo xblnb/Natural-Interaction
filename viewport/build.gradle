@@ -1,0 +1,125 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.0.145'
+}
+
+version = '1.0.0'
+group = 'com.viewport'
+
+base {
+    archivesName = 'viewport'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// ---------------------------------------------------------------------------
+// The mod is client only.
+// ---------------------------------------------------------------------------
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'info'
+        modSource project.sourceSets.main
+
+        jvmArguments.addAll(
+                '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+                '--add-opens', 'java.base/java.util=ALL-UNNAMED'
+        )
+
+        dependencies {
+            runtime project.configurations.libraries
+        }
+    }
+
+    client {
+        if (project.hasProperty('quickPlayWorld')) {
+            programArgument '--quickPlaySingleplayer'
+            programArgument project.property('quickPlayWorld').toString()
+        }
+    }
+
+    server {
+        programArgument '--nogui'
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url 'https://maven.neoforged.net/releases'
+    }
+}
+
+configurations {
+    libraries
+    implementation.extendsFrom libraries
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+
+    // Head tracking: ONNX inference through DJL + ONNX Runtime.
+    libraries 'ai.djl:api:0.28.0'
+    libraries 'ai.djl.onnxruntime:onnxruntime-engine:0.28.0'
+    libraries 'com.microsoft.onnxruntime:onnxruntime:1.17.1'
+    libraries 'com.google.code.gson:gson:2.10.1'
+    libraries 'net.java.dev.jna:jna:5.14.0'
+    libraries 'org.apache.commons:commons-compress:1.26.1'
+    libraries 'commons-codec:commons-codec:1.16.1'
+    libraries 'commons-io:commons-io:2.15.1'
+    libraries 'org.slf4j:slf4j-api:1.7.36'
+
+    // Webcam capture (Sarxos).  The tracker only touches it through a small
+    // reflection adapter so a missing camera still leaves the mod usable.
+    libraries 'com.github.sarxos:webcam-capture:0.3.12'
+    libraries 'com.nativelibs4java:bridj:0.7.0'
+}
+
+jarJar.enable()
+configurations.named('jarJar') {
+    extendsFrom configurations.libraries
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+// ---------------------------------------------------------------------------
+// Headless self test: pure Java logic only (no Minecraft / no GL context).
+// ---------------------------------------------------------------------------
+sourceSets {
+    selftest {
+        java.srcDir 'src/selftest/java'
+        compileClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    selftestImplementation.extendsFrom implementation
+}
+
+dependencies {
+    selftestImplementation sourceSets.main.output
+}
+
+tasks.register('selftest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the headless viewport self test (comfort math + window projection math).'
+    dependsOn selftestClasses
+    classpath = sourceSets.selftest.runtimeClasspath
+    mainClass = 'com.viewport.selftest.ViewportSelfTest'
+}
+
+tasks.named('check') {
+    dependsOn 'selftest'
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes['Specification-Title'] = 'Viewport'
+        attributes['Specification-Version'] = project.version
+        attributes['Implementation-Title'] = project.name
+        attributes['Implementation-Version'] = project.version
+    }
+}

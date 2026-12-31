@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="viewport"
+version="1.0.0"
+displayName="Viewport"
+authors="viewport contributors"
+description='''A client-side comfort viewport for Minecraft 1.21.1 (NeoForge): a stable visual frame plus motion-aware peripheral occlusion to reduce camera-motion discomfort, and eye-comfort options (warm filter, gentle rest prompts).'''
+logoFile="icon.png"
+
+[[dependencies.viewport]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.viewport]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="CLIENT"
